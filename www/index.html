@@ -58,7 +58,7 @@ $("#dl").onclick=async()=>{const p=cur,b=$("#dl");b.textContent="Скачива�
  try{const blob=await (await fetch(p.file_url)).blob();const name=`higurashi_${p.id}.${p.file_ext}`;
   const FS=window.Capacitor?.Plugins?.Filesystem;
   if(FS){const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(blob)});
-   await FS.writeFile({path:`Higurashi/${name}`,data,directory:"DOCUMENTS",recursive:true});b.textContent="✅ Документы/Higurashi"}
+      await FS.writeFile({path:`Pictures/Higurashi/${name}`,data,directory:"EXTERNAL_STORAGE",recursive:true});b.textContent="✅ Галерея/Higurashi"}
   else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();b.textContent="✅ Готово"}}
  catch(e){b.textContent="Ошибка — открой источник";}setTimeout(()=>b.textContent="⬇ Скачать оригинал",3000)};
 $("#go").onclick=()=>{const v=$("#q").value.trim().toLowerCase();if(!v)return;
