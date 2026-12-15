@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Higurashi Arts</title>
+<style>
+:root{--bg:#14090b;--card:#241216;--fg:#f4e9e6;--ac:#d6334a;--mu:#a58b8b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px;border-bottom:1px solid #3a1c22;padding-top:calc(10px + env(safe-area-inset-top))}
+h1{margin:0 0 8px;font-size:18px}h1 span{color:var(--ac)}
+.row{display:flex;gap:8px;align-items:center}
+input[type=search]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #4a252c;background:var(--card);color:var(--fg);font-size:15px}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chip{flex:none;background:var(--card);color:var(--fg);border:1px solid #4a252c;border-radius:20px;padding:6px 12px}
+.chip.on{background:var(--ac);border-color:var(--ac)}
+label{font-size:13px;color:var(--mu);white-space:nowrap}
+#new{display:none;margin:8px 12px;text-align:center;background:#3a1c22;padding:8px;border-radius:10px}
+#grid{columns:2 160px;column-gap:8px;padding:8px}
+.it{break-inside:avoid;margin-bottom:8px;border-radius:10px;overflow:hidden;background:var(--card);cursor:pointer}
+.it img{width:100%;display:block}
+#msg{text-align:center;color:var(--mu);padding:20px}
+#lb{display:none;position:fixed;inset:0;background:#000e;z-index:10;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#lb.on{display:flex}#lb img{flex:1;min-height:0;object-fit:contain;width:100%}
+#bar{padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg)}
+#bar a{color:var(--fg);font-size:13px}#info{flex:1 1 100%;color:var(--mu);font-size:13px}
+.g{background:#3a1c22}
+</style></head><body>
+<header><h1>Higurashi <span>Arts</span> · 雛見沢</h1>
+<div class="row"><input id="q" type="search" placeholder="Персонаж или тег: рена, mion, shion…">
+<button id="go">Найти</button></div>
+<div class="chips" id="chips"></div>
+<label><input type="checkbox" id="safe" checked> Только безопасные (SFW)</label></header>
+<div id="new">🔄 Появились новые арты — нажми, чтобы обновить</div>
+<div id="grid"></div><div id="msg"></div>
+<div id="lb"><img id="lbi"><div id="bar"><div id="info"></div>
+<button id="dl">⬇ Скачать оригинал</button><a id="src" target="_blank">Источник</a>
+<button class="g" id="cl">Закрыть</button></div></div>
+<script>
+const CH=[["Все","higurashi_no_naku_koro_ni"],["Кэйичи","maebara_keiichi"],["Рэна","ryuuguu_rena"],["Мион","sonozaki_mion"],["Сион","sonozaki_shion"],["Сатоко","houjou_satoko"],["Рика","furude_rika"],["Ханю","hanyuu"],["Миё","takano_miyo"],["Оиси","ooishi_kuraudo"],["Ирие","irie_kyousuke"],["Акасака","akasaka_mamoru"]];
+const ALIAS={"рена":"ryuuguu_rena","rena":"ryuuguu_rena","мион":"sonozaki_mion","mion":"sonozaki_mion","сион":"sonozaki_shion","shion":"sonozaki_shion","сатоко":"houjou_satoko","satoko":"houjou_satoko","рика":"furude_rika","rika":"furude_rika","кэйичи":"maebara_keiichi","кейичи":"maebara_keiichi","keiichi":"maebara_keiichi","ханю":"hanyuu","hanyuu":"hanyuu","миё":"takano_miyo","мио":"takano_miyo","miyo":"takano_miyo","оиси":"ooishi_kuraudo","ирие":"irie_kyousuke","акасака":"akasaka_mamoru"};
+const $=s=>document.querySelector(s);let tag=CH[0][1],page=1,busy=false,end=false,topId=0,cur=null;
+CH.forEach(([n,t],i)=>{const b=document.createElement("button");b.className="chip"+(i?"":" on");b.textContent=n;
+ b.onclick=()=>{tag=t;$("#q").value="";document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));b.classList.add("on");reset()};$("#chips").append(b)});
+const url=p=>`https://danbooru.donmai.us/posts.json?limit=40&page=${p}&tags=${encodeURIComponent(tag+($("#safe").checked?" rating:g":" -rating:e"))}`;
+async function fetchPage(p){const r=await fetch(url(p));if(!r.ok)throw new Error(r.status);
+ return (await r.json()).filter(x=>x.preview_file_url&&/^(jpe?g|png|webp)$/.test(x.file_ext||""))}
+async function load(){if(busy||end)return;busy=true;$("#msg").textContent="Загрузка…";
+ try{const a=await fetchPage(page);if(page===1&&a[0])topId=a[0].id;
+  if(!a.length){end=true;$("#msg").textContent=page==1?"Ничего не найдено":"Это всё 🌸";}else{page++;$("#msg").textContent="";a.forEach(add)}}
+ catch(e){$("#msg").textContent="Нет интернета или ошибка загрузки. Потяни/повтори позже."}busy=false}
+function add(p){const d=document.createElement("div");d.className="it";const i=new Image();i.loading="lazy";i.src=p.large_file_url||p.preview_file_url;
+ i.onerror=()=>d.remove();d.append(i);d.onclick=()=>open_(p);$("#grid").append(d)}
+function reset(){$("#grid").innerHTML="";page=1;end=false;$("#new").style.display="none";load()}
+function open_(p){cur=p;$("#lbi").src=p.large_file_url||p.file_url;
+ $("#info").textContent=`Автор: ${p.tag_string_artist||"неизвестен"} · ${p.image_width}×${p.image_height}`;
+ const s=/^https?:/.test(p.source||"")?p.source:`https://danbooru.donmai.us/posts/${p.id}`;$("#src").href=s;$("#lb").classList.add("on")}
+$("#cl").onclick=()=>$("#lb").classList.remove("on");
+$("#dl").onclick=async()=>{const p=cur,b=$("#dl");b.textContent="Скачиваю…";
+ try{const blob=await (await fetch(p.file_url)).blob();const name=`higurashi_${p.id}.${p.file_ext}`;
+  const FS=window.Capacitor?.Plugins?.Filesystem;
+  if(FS){const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(blob)});
+   await FS.writeFile({path:`Higurashi/${name}`,data,directory:"DOCUMENTS",recursive:true});b.textContent="✅ Документы/Higurashi"}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();b.textContent="✅ Готово"}}
+ catch(e){b.textContent="Ошибка — открой источник";}setTimeout(()=>b.textContent="⬇ Скачать оригинал",3000)};
+$("#go").onclick=()=>{const v=$("#q").value.trim().toLowerCase();if(!v)return;
+ tag=ALIAS[v]||v.replace(/\s+/g,"_");document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));reset()};
+$("#q").onkeydown=e=>{if(e.key==="Enter")$("#go").click()};$("#safe").onchange=reset;
+addEventListener("scroll",()=>{if(innerHeight+scrollY>document.body.offsetHeight-800)load()});
+async function check(){try{const a=await fetchPage(1);if(a[0]&&a[0].id>topId&&topId)$("#new").style.display="block"}catch(e){}}
+$("#new").onclick=reset;setInterval(check,300000);addEventListener("online",check);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});load();
+</script></body></html>
