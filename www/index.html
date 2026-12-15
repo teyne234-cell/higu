@@ -12,6 +12,7 @@ button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
 .chip{flex:none;background:var(--card);color:var(--fg);border:1px solid #4a252c;border-radius:20px;padding:6px 12px}
 .chip.on{background:var(--ac);border-color:var(--ac)}
+.ser{margin-bottom:8px}.ser .chip{flex:1;padding:8px}
 label{font-size:13px;color:var(--mu);white-space:nowrap}
 #new{display:none;margin:8px 12px;text-align:center;background:#3a1c22;padding:8px;border-radius:10px}
 #grid{columns:2 160px;column-gap:8px;padding:8px}
@@ -25,7 +26,8 @@ label{font-size:13px;color:var(--mu);white-space:nowrap}
 .g{background:#3a1c22}
 </style></head><body>
 <header><h1>Higurashi <span>Arts</span> · 雛見沢</h1>
-<div class="row"><input id="q" type="search" placeholder="Персонаж или тег: рена, mion, shion…">
+<div class="row ser"><button class="chip on" id="sh">Хигураши (цикады)</button><button class="chip" id="su">Уминеко (чайки)</button></div>
+<div class="row"><input id="q" type="search" placeholder="Персонаж или тег: рена, баттлер…">
 <button id="go">Найти</button></div>
 <div class="chips" id="chips"></div>
 <label><input type="checkbox" id="safe" checked> Только безопасные (SFW)</label></header>
@@ -35,18 +37,22 @@ label{font-size:13px;color:var(--mu);white-space:nowrap}
 <button id="dl">⬇ Скачать оригинал</button><a id="src" target="_blank">Источник</a>
 <button class="g" id="cl">Закрыть</button></div></div>
 <script>
-const CH=[["Все","higurashi_no_naku_koro_ni"],["Кэйичи","maebara_keiichi"],["Рэна","ryuuguu_rena"],["Мион","sonozaki_mion"],["Сион","sonozaki_shion"],["Сатоко","houjou_satoko"],["Рика","furude_rika"],["Ханю","hanyuu"],["Миё","takano_miyo"],["Оиси","ooishi_kuraudo"],["Ирие","irie_kyousuke"],["Акасака","akasaka_mamoru"]];
-const ALIAS={"рена":"ryuuguu_rena","rena":"ryuuguu_rena","мион":"sonozaki_mion","mion":"sonozaki_mion","сион":"sonozaki_shion","shion":"sonozaki_shion","сатоко":"houjou_satoko","satoko":"houjou_satoko","рика":"furude_rika","rika":"furude_rika","кэйичи":"maebara_keiichi","кейичи":"maebara_keiichi","keiichi":"maebara_keiichi","ханю":"hanyuu","hanyuu":"hanyuu","миё":"takano_miyo","мио":"takano_miyo","miyo":"takano_miyo","оиси":"ooishi_kuraudo","ирие":"irie_kyousuke","акасака":"akasaka_mamoru"};
-const $=s=>document.querySelector(s);let tag=CH[0][1],page=1,busy=false,end=false,topId=0,cur=null;
-CH.forEach(([n,t],i)=>{const b=document.createElement("button");b.className="chip"+(i?"":" on");b.textContent=n;
- b.onclick=()=>{tag=t;$("#q").value="";document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));b.classList.add("on");reset()};$("#chips").append(b)});
+const S={h:[["Все","higurashi_no_naku_koro_ni"],["Кэйичи","maebara_keiichi"],["Рэна","ryuuguu_rena"],["Мион","sonozaki_mion"],["Сион","sonozaki_shion"],["Сатоко","houjou_satoko"],["Рика","furude_rika"],["Ханю","hanyuu"],["Миё","takano_miyo"],["Оиси","ooishi_kuraudo"],["Ирие","irie_kyousuke"],["Акасака","akasaka_mamoru"]],
+u:[["Все","umineko_no_naku_koro_ni"],["Баттлер","ushiromiya_battler"],["Беатриче","beatrice_(umineko)"],["Джессика","ushiromiya_jessica"],["Мария","ushiromiya_maria"],["Энджи","ushiromiya_ange"],["Джордж","ushiromiya_george"],["Эрика","furudo_erika"],["Бернкастель","bernkastel_(umineko)"],["Ламбдадельта","lambdadelta"],["Ронове","ronove"],["Вергилия","virgilia"],["Шеннон","shannon_(umineko)"],["Канон","kanon_(umineko)"],["Натсухи","ushiromiya_natsuhi"],["Кинзо","ushiromiya_kinzo"]]};
+const ALIAS={"рена":"ryuuguu_rena","rena":"ryuuguu_rena","мион":"sonozaki_mion","mion":"sonozaki_mion","сион":"sonozaki_shion","shion":"sonozaki_shion","сатоко":"houjou_satoko","satoko":"houjou_satoko","рика":"furude_rika","rika":"furude_rika","кэйичи":"maebara_keiichi","кейичи":"maebara_keiichi","keiichi":"maebara_keiichi","ханю":"hanyuu","hanyuu":"hanyuu","миё":"takano_miyo","мио":"takano_miyo","miyo":"takano_miyo","оиси":"ooishi_kuraudo","ирие":"irie_kyousuke","акасака":"akasaka_mamoru",
+"баттлер":"ushiromiya_battler","battler":"ushiromiya_battler","беатриче":"beatrice_(umineko)","beatrice":"beatrice_(umineko)","джессика":"ushiromiya_jessica","jessica":"ushiromiya_jessica","мария":"ushiromiya_maria","maria":"ushiromiya_maria","энджи":"ushiromiya_ange","ange":"ushiromiya_ange","джордж":"ushiromiya_george","эрика":"furudo_erika","erika":"furudo_erika","бернкастель":"bernkastel_(umineko)","ламбдадельта":"lambdadelta","ламбда":"lambdadelta","ронове":"ronove","вергилия":"virgilia","шеннон":"shannon_(umineko)","канон":"kanon_(umineko)","натсухи":"ushiromiya_natsuhi","кинзо":"ushiromiya_kinzo"};
+const $=s=>document.querySelector(s);let ser="h",tag=S.h[0][1],page=1,busy=false,end=false,topId=0,cur=null;
+function chips(){$("#chips").innerHTML="";S[ser].forEach(([n,t],i)=>{const b=document.createElement("button");b.className="chip"+(i?"":" on");b.textContent=n;
+ b.onclick=()=>{tag=t;$("#q").value="";document.querySelectorAll("#chips .chip").forEach(c=>c.classList.remove("on"));b.classList.add("on");reset()};$("#chips").append(b)})}
+function setSer(s){ser=s;$("#sh").classList.toggle("on",s=="h");$("#su").classList.toggle("on",s=="u");$("#q").value="";chips();tag=S[s][0][1];reset()}
+$("#sh").onclick=()=>setSer("h");$("#su").onclick=()=>setSer("u");chips();
 const url=p=>`https://danbooru.donmai.us/posts.json?limit=40&page=${p}&tags=${encodeURIComponent(tag+($("#safe").checked?" rating:g":" -rating:e"))}`;
 async function fetchPage(p){const r=await fetch(url(p));if(!r.ok)throw new Error(r.status);
  return (await r.json()).filter(x=>x.preview_file_url&&/^(jpe?g|png|webp)$/.test(x.file_ext||""))}
 async function load(){if(busy||end)return;busy=true;$("#msg").textContent="Загрузка…";
  try{const a=await fetchPage(page);if(page===1&&a[0])topId=a[0].id;
   if(!a.length){end=true;$("#msg").textContent=page==1?"Ничего не найдено":"Это всё 🌸";}else{page++;$("#msg").textContent="";a.forEach(add)}}
- catch(e){$("#msg").textContent="Нет интернета или ошибка загрузки. Потяни/повтори позже."}busy=false}
+ catch(e){$("#msg").textContent="Нет интернета или ошибка загрузки. Повтори позже."}busy=false}
 function add(p){const d=document.createElement("div");d.className="it";const i=new Image();i.loading="lazy";i.src=p.large_file_url||p.preview_file_url;
  i.onerror=()=>d.remove();d.append(i);d.onclick=()=>open_(p);$("#grid").append(d)}
 function reset(){$("#grid").innerHTML="";page=1;end=false;$("#new").style.display="none";load()}
@@ -58,11 +64,11 @@ $("#dl").onclick=async()=>{const p=cur,b=$("#dl");b.textContent="Скачива�
  try{const blob=await (await fetch(p.file_url)).blob();const name=`higurashi_${p.id}.${p.file_ext}`;
   const FS=window.Capacitor?.Plugins?.Filesystem;
   if(FS){const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(blob)});
-      await FS.writeFile({path:`Pictures/Higurashi/${name}`,data,directory:"EXTERNAL_STORAGE",recursive:true});b.textContent="✅ Галерея/Higurashi"}
+   await FS.writeFile({path:`Pictures/Higurashi/${name}`,data,directory:"EXTERNAL_STORAGE",recursive:true});b.textContent="✅ Галерея/Higurashi"}
   else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();b.textContent="✅ Готово"}}
  catch(e){b.textContent="Ошибка — открой источник";}setTimeout(()=>b.textContent="⬇ Скачать оригинал",3000)};
 $("#go").onclick=()=>{const v=$("#q").value.trim().toLowerCase();if(!v)return;
- tag=ALIAS[v]||v.replace(/\s+/g,"_");document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));reset()};
+ tag=ALIAS[v]||v.replace(/\s+/g,"_");document.querySelectorAll("#chips .chip").forEach(c=>c.classList.remove("on"));reset()};
 $("#q").onkeydown=e=>{if(e.key==="Enter")$("#go").click()};$("#safe").onchange=reset;
 addEventListener("scroll",()=>{if(innerHeight+scrollY>document.body.offsetHeight-800)load()});
 async function check(){try{const a=await fetchPage(1);if(a[0]&&a[0].id>topId&&topId)$("#new").style.display="block"}catch(e){}}
